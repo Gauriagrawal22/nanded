@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Quotations" />
+  <meta name="description" content="Simple offline-first mobile quotation maker with IndexedDB, Item List, Debtor List, Payment Tracking, and PDF export." />
+  <title>Quotation Maker</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar no-print">
+      <div class="topbar-left">
+        <button id="btn-home" class="brand-btn" type="button" aria-label="Go to Main Screen">
+          <span class="brand-title">Quotation Maker</span>
+        </button>
+        <span id="offline-pill" class="offline-pill" title="All data saved locally in IndexedDB">Offline Ready</span>
+        <button id="btn-install-app" class="install-pill-btn hidden" type="button" title="Install app on your device">Install</button>
+      </div>
+      <button id="btn-shop-settings" class="shop-pill-btn" type="button" title="Edit Sender / Shop Name">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+        <span id="header-shop-name">Set Shop Name</span>
+      </button>
+    </header>
+
+    <!-- Main Screen (5 Clean Sections) -->
+    <main id="view-home" class="view active no-print">
+      <div class="home-container">
+        <div id="shop-setup-banner" class="setup-banner hidden">
+          <div>
+            <strong>Set your Shop / Sender Name</strong>
+            <p>Your shop name appears at the top centre of every quotation.</p>
+          </div>
+          <button id="btn-banner-set-shop" class="btn btn-sm btn-primary" type="button">Set Name</button>
+        </div>
+
+        <div class="home-actions">
+          <button id="btn-nav-create" class="home-card home-card-primary" type="button">
+            <span class="home-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="12" y1="18" x2="12" y2="12" />
+                <line x1="9" y1="15" x2="15" y2="15" />
+              </svg>
+            </span>
+            <span class="home-card-text">
+              <span class="home-card-title">Create Quotation</span>
+              <span class="home-card-sub">New bill with automatic invoice number</span>
+            </span>
+          </button>
+
+          <button id="btn-nav-bills" class="home-card" type="button">
+            <span class="home-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+            </span>
+            <span class="home-card-text">
+              <span class="home-card-title">Saved Bills <span id="saved-count-badge" class="count-badge">0</span></span>
+              <span class="home-card-sub">Open, edit, duplicate, or download PDF</span>
+            </span>
+          </button>
+
+          <button id="btn-nav-items" class="home-card" type="button">
+            <span class="home-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line x1="12" y1="22.08" x2="12" y2="12" />
+              </svg>
+            </span>
+            <span class="home-card-text">
+              <span class="home-card-title">Item List <span id="items-count-badge" class="count-badge">0</span></span>
+              <span class="home-card-sub">Saved products with latest rates and units</span>
+            </span>
+          </button>
+
+          <button id="btn-nav-debtors" class="home-card" type="button">
+            <span class="home-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </span>
+            <span class="home-card-text">
+              <span class="home-card-title">Debtor List <span id="debtors-count-badge" class="count-badge">0</span></span>
+              <span class="home-card-sub">Saved buyers with address and phone</span>
+            </span>
+          </button>
+
+          <button id="btn-nav-backup" class="home-card" type="button">
+            <span class="home-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </span>
+            <span class="home-card-text">
+              <span class="home-card-title">Backup / Restore</span>
+              <span class="home-card-sub">Export or import bills, items, debtors &amp; settings</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Create / Edit Quotation View -->
+    <section id="view-editor" class="view">
+      <div class="subview-header no-print">
+        <button id="btn-editor-back" class="btn btn-ghost" type="button">&larr; Back</button>
+        <h2 id="editor-heading" class="subview-title">New Quotation</h2>
+        <span id="editor-invoice-badge" class="invoice-badge">INV-0001</span>
+      </div>
+
+      <div class="editor-layout">
+        <!-- Form Column -->
+        <form id="quotation-form" class="editor-form no-print" novalidate autocomplete="off">
+          <div class="card">
+            <div class="card-row-2">
+              <div class="field">
+                <label for="input-invoice-no">Invoice No.</label>
+                <input id="input-invoice-no" type="text" readonly class="readonly-input" />
+              </div>
+              <div class="field">
+                <label for="input-date">Date</label>
+                <input id="input-date" type="date" required />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Buyer (Bill to)</h3>
+            <div class="field autocomplete-wrap">
+              <label for="input-customer-name">Buyer / Customer Name <span class="req">*</span></label>
+              <input
+                id="input-customer-name"
+                type="text"
+                autocomplete="off"
+                placeholder="Tap to select buyer or type new..."
+                required
+              />
+              <div id="debtor-dropdown" class="autocomplete-dropdown hidden" role="listbox" aria-label="Saved Debtors"></div>
+            </div>
+            <div class="card-row-2">
+              <div class="field">
+                <label for="input-customer-phone">Phone / Mobile</label>
+                <input id="input-customer-phone" type="tel" inputmode="tel" placeholder="Optional" />
+              </div>
+              <div class="field">
+                <label for="input-customer-address">Address</label>
+                <input id="input-customer-address" type="text" placeholder="Optional" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header-between">
+              <h3 class="card-title">Description of Goods</h3>
+              <button id="btn-add-item" class="btn btn-sm btn-secondary" type="button">+ Add Product</button>
+            </div>
+
+            <div id="items-list" class="items-list"></div>
+
+            <div class="totals-summary">
+              <div class="totals-row">
+                <span>Total Quantity:</span>
+                <strong id="summary-total-qty">0</strong>
+              </div>
+              <div class="totals-row totals-grand">
+                <span>Grand Total:</span>
+                <strong id="summary-grand-total">₹0</strong>
+              </div>
+              <div class="totals-words" id="summary-amount-words">INR Zero Only.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="field">
+              <label for="input-notes">Notes / Terms (Optional)</label>
+              <textarea id="input-notes" rows="2" placeholder="e.g. Quotation valid for 15 days"></textarea>
+            </div>
+          </div>
+
+          <div class="sticky-actions">
+            <button id="btn-save-quotation" class="btn btn-secondary" type="button">Save Bill</button>
+            <button id="btn-generate-pdf" class="btn btn-primary" type="submit">Generate PDF</button>
+            <button id="btn-print-quotation" class="btn btn-outline" type="button" title="Print / System PDF">Print</button>
+          </div>
+        </form>
+
+        <!-- Live Quotation Preview (Also used for @media print) -->
+        <div class="preview-column">
+          <div class="preview-bar no-print">
+            <span>Quotation Preview</span>
+            <button id="btn-toggle-preview" class="btn btn-xs btn-ghost mobile-only" type="button">Hide Preview</button>
+          </div>
+
+          <div id="quotation-preview-wrapper" class="quotation-sheet-wrap">
+            <article id="quotation-sheet" class="quotation-sheet" aria-label="Quotation Preview">
+              <div class="qs-header">
+                <div id="preview-shop-name" class="qs-shop-name">MY SHOP</div>
+                <div class="qs-heading">QUOTATION</div>
+              </div>
+
+              <div class="qs-meta">
+                <div class="qs-customer">
+                  <div class="qs-label">TO:</div>
+                  <div id="preview-customer-name" class="qs-cust-name">Walk-in Customer</div>
+                  <div id="preview-customer-phone" class="qs-cust-line"></div>
+                  <div id="preview-customer-address" class="qs-cust-line"></div>
+                </div>
+                <div class="qs-bill-info">
+                  <div><strong>Quotation No:</strong> <span id="preview-invoice-no">INV-0001</span></div>
+                  <div><strong>Date:</strong> <span id="preview-date"></span></div>
+                </div>
+              </div>
+
+              <table class="qs-table">
+                <thead>
+                  <tr>
+                    <th class="col-sr">Sr.</th>
+                    <th class="col-desc">Product / Description</th>
+                    <th class="col-qty">Qty</th>
+                    <th class="col-rate">Rate (₹)</th>
+                    <th class="col-amt">Amount (₹)</th>
+                  </tr>
+                </thead>
+                <tbody id="preview-items-body"></tbody>
+                <tfoot>
+                  <tr class="qs-total-row">
+                    <td colspan="2" class="text-right"><strong>Total</strong></td>
+                    <td id="preview-total-qty" class="text-right"><strong>0</strong></td>
+                    <td class="text-right"><strong>Grand Total</strong></td>
+                    <td id="preview-grand-total" class="text-right"><strong>₹0</strong></td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <div class="qs-words-box">
+                <span class="qs-words-label">Amount in Words:</span>
+                <span id="preview-amount-words" class="qs-words-value">INR Zero Only.</span>
+              </div>
+
+              <div class="qs-footer">
+                <div id="preview-notes-block" class="qs-notes hidden">
+                  <div class="qs-notes-label">Notes / Terms:</div>
+                  <div id="preview-notes-text"></div>
+                </div>
+                <div class="qs-signatory">
+                  <div id="preview-for-shop" class="qs-for-shop">For MY SHOP</div>
+                  <div class="qs-sig-line">Authorized Signatory</div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Saved Bills View -->
+    <section id="view-bills" class="view no-print">
+      <div class="subview-header">
+        <button id="btn-bills-back" class="btn btn-ghost" type="button">&larr; Back</button>
+        <h2 class="subview-title">Saved Bills</h2>
+        <button id="btn-bills-new" class="btn btn-sm btn-primary" type="button">+ New</button>
+      </div>
+
+      <div class="section-body">
+        <div id="bills-summary" class="bills-summary-grid">
+          <div class="summary-tile">
+            <span class="summary-tile-label">Total Bills (<span id="bills-sum-count">0</span>)</span>
+            <strong id="bills-sum-total" class="summary-tile-val">₹0</strong>
+          </div>
+          <div class="summary-tile">
+            <span class="summary-tile-label">Received</span>
+            <strong id="bills-sum-received" class="summary-tile-val text-paid">₹0</strong>
+          </div>
+          <div class="summary-tile">
+            <span class="summary-tile-label">Outstanding</span>
+            <strong id="bills-sum-outstanding" class="summary-tile-val text-unpaid">₹0</strong>
+          </div>
+        </div>
+
+        <div class="search-bar">
+          <input id="input-search-bills" type="search" placeholder="Search by customer name or invoice no..." />
+        </div>
+
+        <div id="bills-filter-pills" class="filter-pills" role="tablist" aria-label="Filter bills by payment status">
+          <button type="button" class="filter-pill active" data-filter="all">All</button>
+          <button type="button" class="filter-pill" data-filter="Unpaid">Unpaid</button>
+          <button type="button" class="filter-pill" data-filter="Partially Paid">Partially Paid</button>
+          <button type="button" class="filter-pill" data-filter="Paid">Paid</button>
+        </div>
+
+        <div id="saved-bills-list" class="bills-list"></div>
+      </div>
+    </section>
+
+    <!-- Item List View -->
+    <section id="view-items" class="view no-print">
+      <div class="subview-header">
+        <button id="btn-items-back" class="btn btn-ghost" type="button">&larr; Back</button>
+        <h2 class="subview-title">Item List</h2>
+        <button id="btn-items-add" class="btn btn-sm btn-primary" type="button">+ Add</button>
+      </div>
+
+      <div class="section-body">
+        <div class="search-bar">
+          <input id="input-search-items" type="search" placeholder="Search saved items by name or unit..." />
+        </div>
+        <div id="master-items-list" class="bills-list"></div>
+      </div>
+    </section>
+
+    <!-- Debtor List View -->
+    <section id="view-debtors" class="view no-print">
+      <div class="subview-header">
+        <button id="btn-debtors-back" class="btn btn-ghost" type="button">&larr; Back</button>
+        <h2 class="subview-title">Debtor List</h2>
+        <button id="btn-debtors-add" class="btn btn-sm btn-primary" type="button">+ Add</button>
+      </div>
+
+      <div class="section-body">
+        <div class="search-bar">
+          <input id="input-search-debtors" type="search" placeholder="Search buyers by name, phone, or address..." />
+        </div>
+        <div id="master-debtors-list" class="bills-list"></div>
+      </div>
+    </section>
+
+    <!-- Backup / Restore View -->
+    <section id="view-backup" class="view no-print">
+      <div class="subview-header">
+        <button id="btn-backup-back" class="btn btn-ghost" type="button">&larr; Back</button>
+        <h2 class="subview-title">Backup / Restore</h2>
+        <span></span>
+      </div>
+
+      <div class="section-body backup-stack">
+        <div class="card">
+          <h3 class="card-title">Backup Data</h3>
+          <p class="muted-text">
+            Export all saved quotations, Item List, Debtor List, and shop settings into a single offline JSON file.
+          </p>
+          <button id="btn-export-backup" class="btn btn-primary btn-block" type="button">
+            Download Backup (.json)
+          </button>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Restore Data</h3>
+          <p class="muted-text">
+            Import a previously exported JSON backup file. Duplicate invoice numbers, items, and debtors are handled safely without overwriting existing bills.
+          </p>
+          <input id="input-restore-file" type="file" accept="application/json,.json" class="hidden" />
+          <button id="btn-choose-restore" class="btn btn-secondary btn-block" type="button">
+            Select Backup File (.json)
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Unit Suggestions Datalist -->
+  <datalist id="unit-suggestions">
+    <option value="KG"></option>
+    <option value="PCS"></option>
+    <option value="BOX"></option>
+    <option value="LTR"></option>
+    <option value="MTR"></option>
+    <option value="DOZ"></option>
+    <option value="PKT"></option>
+    <option value="SET"></option>
+    <option value="NOS"></option>
+  </datalist>
+
+  <!-- Simple Shop Name Settings Modal -->
+  <div id="modal-shop" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-shop-title">
+    <div class="modal-card">
+      <h3 id="modal-shop-title" class="modal-title">Sender / Shop Name</h3>
+      <p class="muted-text">Shown in bold at the top centre above QUOTATION on every new and saved bill.</p>
+      <form id="form-shop-name">
+        <div class="field">
+          <label for="input-shop-name">Shop / Business Name</label>
+          <input id="input-shop-name" type="text" placeholder="e.g. Shree Ganesh Enterprises" required />
+        </div>
+        <div class="modal-actions">
+          <button id="btn-shop-cancel" class="btn btn-ghost" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Master Item Modal -->
+  <div id="modal-item" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-item-title">
+    <div class="modal-card">
+      <h3 id="modal-item-title" class="modal-title">Edit Item</h3>
+      <form id="form-master-item">
+        <div class="field">
+          <label for="input-master-item-name">Item Name <span class="req">*</span></label>
+          <input id="input-master-item-name" type="text" placeholder="e.g. GI WIRE" required />
+        </div>
+        <div class="card-row-2">
+          <div class="field">
+            <label for="input-master-item-rate">Default Rate (₹)</label>
+            <input id="input-master-item-rate" type="number" inputmode="decimal" min="0" step="any" placeholder="0" />
+          </div>
+          <div class="field">
+            <label for="input-master-item-unit">Unit</label>
+            <input id="input-master-item-unit" type="text" list="unit-suggestions" placeholder="KG / PCS / BOX" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-master-item-cancel" class="btn btn-ghost" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Master Debtor Modal -->
+  <div id="modal-debtor" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-debtor-title">
+    <div class="modal-card">
+      <h3 id="modal-debtor-title" class="modal-title">Edit Debtor</h3>
+      <form id="form-master-debtor">
+        <div class="field">
+          <label for="input-master-debtor-name">Customer / Buyer Name <span class="req">*</span></label>
+          <input id="input-master-debtor-name" type="text" placeholder="e.g. ABC Traders" required />
+        </div>
+        <div class="field">
+          <label for="input-master-debtor-address">Address</label>
+          <input id="input-master-debtor-address" type="text" placeholder="e.g. Main Market, Nanded" />
+        </div>
+        <div class="field">
+          <label for="input-master-debtor-phone">Phone (Optional)</label>
+          <input id="input-master-debtor-phone" type="tel" inputmode="tel" placeholder="e.g. 9876543210" />
+        </div>
+        <div class="modal-actions">
+          <button id="btn-master-debtor-cancel" class="btn btn-ghost" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Debtor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Payment Modal -->
+  <div id="modal-payment" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-payment-title">
+    <div class="modal-card">
+      <h3 id="modal-payment-title" class="modal-title">Add Payment</h3>
+      <p id="payment-modal-subtitle" class="muted-text"></p>
+      <form id="form-payment">
+        <div class="field">
+          <div class="card-header-between" style="margin-bottom:4px;">
+            <label for="input-payment-amount" style="margin-bottom:0;">Amount (₹) <span class="req">*</span></label>
+            <button id="btn-fill-full-balance" class="btn btn-xs btn-outline" type="button">Full Balance</button>
+          </div>
+          <input id="input-payment-amount" type="number" inputmode="decimal" min="0.01" step="any" placeholder="0" required />
+          <div id="payment-max-hint" class="field-hint"></div>
+        </div>
+        <div class="card-row-2">
+          <div class="field">
+            <label for="input-payment-date">Payment Date <span class="req">*</span></label>
+            <input id="input-payment-date" type="date" required />
+          </div>
+          <div class="field">
+            <label for="input-payment-mode">Payment Mode</label>
+            <select id="input-payment-mode">
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="input-payment-notes">Notes / Reference (Optional)</label>
+          <input id="input-payment-notes" type="text" placeholder="e.g. GPay ref 1234 or cash received" />
+        </div>
+        <div class="modal-actions">
+          <button id="btn-payment-cancel" class="btn btn-ghost" type="button">Cancel</button>
+          <button id="btn-payment-submit" class="btn btn-primary" type="submit">Save Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Payment History Modal -->
+  <div id="modal-payment-history" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-history-title">
+    <div class="modal-card modal-card-wide">
+      <div class="card-header-between" style="margin-bottom:8px;">
+        <h3 id="modal-history-title" class="modal-title" style="margin:0;">Payment History</h3>
+        <button id="btn-history-close" class="btn btn-xs btn-ghost" type="button">&times; Close</button>
+      </div>
+      <div id="history-bill-meta" class="muted-text"></div>
+      <div id="history-summary-bar" class="history-summary-bar"></div>
+      <div id="payment-history-list" class="history-list"></div>
+      <div class="modal-actions">
+        <button id="btn-history-add-payment" class="btn btn-primary hidden" type="button">+ Add Payment</button>
+        <button id="btn-history-done" class="btn btn-secondary" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Receipt Action Modal -->
+  <div id="modal-receipt-prompt" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-receipt-title">
+    <div class="modal-card">
+      <h3 id="modal-receipt-title" class="modal-title">Payment Recorded</h3>
+      <div id="receipt-prompt-summary" class="confirm-body"></div>
+      <div class="receipt-actions-stack">
+        <button id="btn-receipt-download" class="btn btn-primary btn-block" type="button">Download Receipt PDF</button>
+        <button id="btn-receipt-share" class="btn btn-secondary btn-block" type="button">Share Receipt PDF</button>
+        <button id="btn-receipt-close" class="btn btn-ghost btn-block" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Confirmation Modal (Restore / Delete / Debtor Update Prompt) -->
+  <div id="modal-confirm" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
+    <div class="modal-card">
+      <h3 id="modal-confirm-title" class="modal-title">Confirm Action</h3>
+      <div id="modal-confirm-body" class="confirm-body"></div>
+      <div class="modal-actions">
+        <button id="btn-confirm-cancel" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="btn-confirm-ok" class="btn btn-primary" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden no-print" role="status" aria-live="polite"></div>
+
+  <script src="utils.js" defer></script>
+  <script src="db.js" defer></script>
+  <script src="pdf.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
